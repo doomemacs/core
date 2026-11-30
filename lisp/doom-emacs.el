@@ -477,10 +477,13 @@ Otherwise, `en/disable-command' (in novice.el.gz) is hardcoded to write them to
 Likely, something has changed since the buffer was opened. e.g. A shebang line
 or file path may exist now."
     (when (eq major-mode 'fundamental-mode)
-      (let ((buffer (or (buffer-base-buffer) (current-buffer))))
+      (let ((buffer (or (buffer-base-buffer) (current-buffer)))
+            (scale (and (bound-and-true-p text-scale-mode)
+                        text-scale-mode-amount)))
         (and (buffer-file-name buffer)
              (eq buffer (window-buffer (selected-window))) ; only visible buffers
-             (set-auto-mode)
+             (prog1 (set-auto-mode)
+               (when scale (text-scale-set scale)))
              (not (eq major-mode 'fundamental-mode)))))))
 
 (define-advice after-find-file (:around (fn &rest args) suppress-sit-for)
