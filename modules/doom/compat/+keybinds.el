@@ -43,6 +43,8 @@ and Emacs states, and for non-evil users."
 (defvar doom-leader-map (make-sparse-keymap)
   "An overriding keymap for <leader> keys.")
 
+(defvar doom--localleader-lookup-p nil)
+
 
 (require 'general)
 ;; Convenience aliases
@@ -133,6 +135,39 @@ localleader prefix."
               ((equal doom-leader-alt-key "C-x")
                (set-keymap-parent doom-leader-map ctl-x-map)))
         (define-key map (kbd doom-leader-alt-key) `(,label . doom/leader))))
+    ;; HACK: If a keymap between the leader's and a mode's (e.g. evil-snipe's,
+    ;;   on S) binds the leader key to a command, Emacs won't merge the
+    ;;   localleader prefix in the latter into the leader's, making localleader
+    ;;   keys unreachable. So if the localleader key is under the leader key,
+    ;;   look the former up ourselves, from the leader map.
+    (let (subkeys)
+      (dolist (keys `(,@(if (featurep 'evil)
+                            `((,doom-leader-key . ,doom-localleader-key)))
+                      (,doom-leader-alt-key . ,doom-localleader-alt-key)))
+        (when (and (car keys) (cdr keys))
+          (let* ((lkey  (listify-key-sequence (kbd (car keys))))
+                 (llkey (listify-key-sequence (kbd (cdr keys))))
+                 (subkey (nthcdr (length lkey) llkey)))
+            (when (and subkey (equal lkey (butlast llkey (length subkey))))
+              (push (vconcat llkey)
+                    (alist-get (vconcat subkey) subkeys nil nil #'equal))))))
+      (pcase-dolist (`(,subkey . ,keys) subkeys)
+        (let ((submap (lookup-key doom-leader-map subkey)))
+          (when (or (null submap) (keymapp submap))
+            (define-key doom-leader-map subkey
+              `(menu-item
+                "<localleader>" ,(or submap (make-sparse-keymap)) :filter
+                ,(lambda (submap)
+                   (unless doom--localleader-lookup-p
+                     (let ((doom--localleader-lookup-p t)
+                           maps)
+                       (dolist (map (current-active-maps t))
+                         (dolist (key keys)
+                           (let ((def (lookup-key map key)))
+                             (if (keymapp def) (push def maps)))))
+                       (if (or maps (cdr submap))
+                           (make-composed-keymap
+                            (cons submap (nreverse maps)))))))))))))
     (general-override-mode +1)))
 
 
