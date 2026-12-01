@@ -38,9 +38,6 @@ Must end with a slash.")
         projectile-ignored-project-function #'doom-project-ignored-p
         projectile-fd-executable doom-fd-executable)
 
-  (global-set-key [remap evil-jump-to-tag] #'projectile-find-tag)
-  (global-set-key [remap find-tag]         #'projectile-find-tag)
-
   :config
   (make-directory doom-project-cache-dir t)
 
@@ -71,10 +68,9 @@ Must end with a slash.")
   ;; Adds a more editor/plugin-agnostic project marker.
   (add-to-list 'projectile-project-root-files-bottom-up ".project")
 
-  (push (abbreviate-file-name doom-local-dir) projectile-globally-ignored-directories)
-
   ;; Per-project compilation buffers
-  (setq compilation-buffer-name-function #'projectile-compilation-buffer-name
+  (setq projectile-compilation-buffer-scope '(project)
+        compilation-buffer-name-function #'projectile-compilation-buffer-name
         compilation-save-buffers-predicate #'projectile-current-project-buffer-p)
 
   (define-advice projectile-project-cache-file
@@ -88,22 +84,9 @@ This is to prevent littering projects with additional dotfiles."
              doom-project-cache-dir)))
       (funcall fn proot)))
 
-  ;; REVIEW: PR this upstream
-  (define-advice projectile-ensure-project (:before (dir) update-known-projects)
-    "To ensure `projectile-known-projects' is populated before it is used.
-
-`projectile-ensure-project' may be called before projectile has loaded its list
-of known projects, causing some project-listing/switching commands to report no
-known projects."
-    (unless dir
-      (when (and (eq projectile-require-project-root 'prompt)
-                 (not projectile-known-projects))
-        (projectile-known-projects))
-      (advice-remove 'projectile-ensure-project #'doom--projectile-update-known-projects-a)))
-
-  (define-advice projectile-dirconfig-file (:override () support-dotproject-file)
+  (define-advice projectile-dirconfig-file (:override (&optional root) support-dotproject-file)
     "Support a more generic .project file as an alternative to .projectile."
-    (let ((proot (projectile-project-root)))
+    (let ((proot (or root (projectile-project-root))))
       (cond ((file-exists-p! (or projectile-dirconfig-file ".project") proot))
             ((expand-file-name ".project" proot)))))
 
@@ -216,6 +199,14 @@ using many of projectile's command, e.g. `projectile-compile-command',
 `projectile-configure-project', for instance. This makes them gracefully prompt
 you, instead."
     (ignore-errors (apply fn args)))
+
+  (define-advice projectile-find-file-all (:around (fn &rest args) resolve-generic-command)
+    "Resolve a function-valued `projectile-generic-command' to a string."
+    (let ((projectile-generic-command
+           (if (functionp projectile-generic-command)
+               (funcall projectile-generic-command nil)
+             projectile-generic-command)))
+      (apply fn args)))
 
   (projectile-mode +1))
 

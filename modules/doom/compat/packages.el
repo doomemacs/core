@@ -13,7 +13,7 @@
     :freeze t))
 (package! use-package
   :built-in 'prefer
-  :pin "4b3484b550431f74ab9cda060a8dc983fe482131")
+  :pin "78990817a70affd1b3ab1e12a93995d4d541fb20")
 
 (when (modulep! +better-jumper)
   (package! better-jumper :pin "b1bf7a3c8cb820d942a0305e0e6412ef369f819c"))
@@ -22,7 +22,7 @@
   (package! general :pin "a48768f85a655fe77b5f45c2880b420da1b1b9c3"))
 
 (when (modulep! +projectile)
-  (package! projectile :pin "9d6b20b81cce3a827fb01c98cd1359b3ae6a697e"))
+  (package! projectile :pin "bf8bbc0f2f88ad90bfb69f4c72d290babb18774c"))
 
 (when (modulep! +smartparens)
   (package! smartparens :pin "82d2cf084a19b0c2c3812e0550721f8a61996056"))
