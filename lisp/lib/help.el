@@ -207,6 +207,37 @@ variables, this only lists variables that exist to be customized (defined with
   (describe-variable var buffer))
 
 (defvar doom--help-packages-list nil)
+(defun doom--help-package-annotate (cand)
+  "Annotate package CAND with its source, pin, and summary."
+  (let* ((package (intern cand))
+         (backend
+          (cond ((gethash cand straight--build-cache) 'straight)
+                ((assq package package--builtins) 'builtin)
+                ((assq package package-alist) 'elpa)))
+         (pin (doom-package-get package :pin))
+         (summary
+          (pcase backend
+            (`straight
+             (let ((file (straight--build-file cand (concat cand ".el"))))
+               (when (file-readable-p file)
+                 (require 'lisp-mnt)
+                 (with-temp-buffer
+                   (insert-file-contents file nil 0 512)
+                   (lm-summary)))))
+            (`builtin
+             (package-desc-summary
+              (package--from-builtin (assq package package--builtins))))
+            (`elpa
+             (package-desc-summary (cadr (assq package package-alist)))))))
+    (concat (propertize " " 'display '(space :align-to 36))
+            (propertize (format " %-9s" (or backend ""))
+                        'face (if backend 'success 'shadow))
+            (propertize (format "%-9s" (if (stringp pin)
+                                           (substring pin 0 (min 7 (length pin)))
+                                         ""))
+                        'face 'shadow)
+            (propertize (or summary "") 'face 'completions-annotations))))
+
 ;;;###autoload
 (defun doom/describe-package (package)
   "Like `describe-package', but for packages installed by Doom modules.
@@ -242,7 +273,13 @@ If prefix arg is present, refresh the cache."
                                   (concat (when guess
                                             (format "default '%s', " guess))
                                           (format "total %d" (length packages))))
-                          packages nil t nil nil
+                          (lambda (str pred action)
+                            (if (eq action 'metadata)
+                                '(metadata
+                                  (category . doom-package)
+                                  (annotation-function . doom--help-package-annotate))
+                              (complete-with-action action packages str pred)))
+                          nil t nil nil
                           (when guess (symbol-name guess))))))))
   ;; REVIEW: Refactor me.
   (doom-initialize-packages)
