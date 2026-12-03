@@ -16,10 +16,11 @@
             :branch "develop"
             :local-repo "straight.el"
             :files ("straight*.el"))
-  :pin "1a6b4b29815ffa95d3545f65d32e5b3820e4e563")
+  :pin "1a6b4b29815ffa95d3545f65d32e5b3820e4e563"
+  :freeze t)
 
 ;; doom-ui.el
-(package! nerd-icons :pin "17faac7977242b470732efd417d3bcc8eb5a830e")
+(package! nerd-icons :pin "760ea462e5edd431ec530e4d3a6abb7a4e05f95b")
 
 ;; doom-projects.el
 (package! project :pin "ffb38d7798d86c7fa6623db0f64b461abb6572c2")
@@ -27,5 +28,5 @@
 ;; doom-keybinds.el
 (package! which-key
   :recipe (:host github :repo "emacs-straight/which-key")
-  :pin "78bf634e98ff989df3d86bceffe99b3278e32b12"
+  :pin "ba9d887f1fdbb95b0cfb62e9ef42d6a62395567a"
   :built-in 'prefer)
