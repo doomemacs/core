@@ -295,8 +295,8 @@ in."
           (unless (string-match-p "/\\(ba\\|\\(fi\\)?z\\|m?k\\|d?a\\)?sh\\(?:\\.exe\\)?$" shell-file-name)
             (print! (warn "Detected a non-POSIX compliant shell (%s)" shell-file-name))
             (explain! "Non-POSIX compliant shells (particularly Fish and Nushell) can cause "
-                      "unpredictable issues with any Emacs utilities that spawn child processes "
-                      "from shell commands (like diff-hl TRAMP, and terminal emulators). To get "
+                      "unpredictable issues with any Emacs utilities that spawn child processes from "
+                      "shell commands (like diff-hl TRAMP, dired, and terminal emulators). To get "
                       "around this, configure Emacs to use a POSIX shell internally, e.g.\n\n"
                       "  ;;; add to $DOOMDIR/config.el\n"
                       "  (setq shell-file-name (executable-find \"bash\"))\n\n"
