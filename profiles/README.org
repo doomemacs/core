@@ -36,6 +36,9 @@ as =$DOOMDIR=).
 3. To launch a profile:
    - Launch the profile you want: ~$ emacs --profile FOO~
    - Use ~bin/doom~ on the profile you want: ~$ doom sync --profile FOO~
+   - Regenerate a profile's environment snapshot after changing your shell
+     environment: ~$ doom env --profile FOO~. Run this command for each profile
+     whose envvar file needs to be updated.
 
 * Auto-generated profiles
 Doom v3's sandbox and transactional package manager are capable of generating
