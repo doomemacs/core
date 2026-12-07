@@ -375,8 +375,7 @@ Otherwise, `en/disable-command' (in novice.el.gz) is hardcoded to write them to
 ;; `lsp-ui', `company-box', and `posframe') feel much snappier. See
 ;; emacs-lsp/lsp-ui#613.
 (when (boundp 'pgtk-wait-for-event-timeout)
-  (setq pgtk-wait-for-event-timeout 0.001
-        pgtk-use-im-context-on-new-connection nil))
+  (setq pgtk-wait-for-event-timeout 0.001))
 
 
 ;;
