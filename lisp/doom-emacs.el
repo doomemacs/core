@@ -593,11 +593,6 @@ A few places use the backup file name so paths don't get too long."
 ;; middle-click paste at point, not at click
 (setq mouse-yank-at-point t)
 
-;; Larger column width for function name in profiler reports
-(after! profiler
-  (setf (caar profiler-report-cpu-line-format) 80
-        (caar profiler-report-memory-line-format) 80))
-
 
 ;;; ** Disable {menu,tool,scroll} bars
 
