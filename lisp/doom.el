@@ -551,12 +551,16 @@ Triggers `doom-after-init-hook' and sets `doom-init-time.'"
   "Fully load enabled modules and $DOOMDIR/config.el."
   (require 'doom-emacs)  ; if called from CLI
   ;; REVIEW: Integrate into profiles in v3
-  (when noninteractive
-    (dolist (group (seq-group-by #'car (doom-module-list)))
-      (setplist (car group)
-                (cl-loop for (_ . name) in (cdr group)
-                         nconc (list name (doom-module->context
-                                           (cons (car group) name)))))))
+  (if noninteractive
+      (dolist (group (seq-group-by #'car (doom-module-list)))
+        (setplist (car group)
+                  (cl-loop for (_ . name) in (cdr group)
+                           nconc (list name (doom-module->context
+                                             (cons (car group) name))))))
+    (when (and (fboundp 'prepare-user-lisp)
+               init-file-user
+               (file-directory-p user-lisp-directory))
+      (add-to-list 'load-path (directory-file-name (expand-file-name user-lisp-directory)))))
   (run-hook-with-args 'doom-startup-functions doom-profile))
 
 (defun doom-display-benchmark-h (&optional return-p)
