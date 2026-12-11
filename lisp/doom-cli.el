@@ -468,11 +468,12 @@ an integer.
 
 This cannot see autoloaded CLIs. Use `doom-cli-load' or `doom-cli-load-all'
 to reach them."
-  (cl-loop with cli = (doom-cli-get cli)
-           with key = (doom-cli-key cli)
+  (cl-loop with key = (doom-cli-key (doom-cli-get cli))
            for rcli in (hash-table-values doom-cli--table)
-           if (equal key (doom-cli-key rcli))
-           collect cli))
+           for target = (and (doom-cli-alias rcli)
+                             (ignore-errors (doom-cli-get rcli nil t)))
+           if (and target (equal key (doom-cli-key target)))
+           collect rcli))
 
 (defun doom-cli-short-docs (cli)
   "Return the first line of CLI's documentation.
