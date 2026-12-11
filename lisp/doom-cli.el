@@ -94,16 +94,16 @@ See argument types in `doom-cli-argument-types', and `defcli!' for usage.")
     (path   :read expand-file-name :zshcomp "_files")
     (form   :read read)
     (regexp :test ,(lambda (str) (always (string-match-p str ""))))
-    (int    :test "^[0-9]+$"
+    (int    :test "\\`[0-9]+\\'"
             :read string-to-number
             :error "Not an integer")
-    (num    :test "^[0-9]+\\(\\.[0-9]+\\)?$"
+    (num    :test "\\`[0-9]+\\(\\.[0-9]+\\)?\\'"
             :read string-to-number
             :error "Not a valid number or float")
-    (float  :test "^[0-9]+\\(\\.[0-9]+\\)$"
+    (float  :test "\\`[0-9]+\\(\\.[0-9]+\\)\\'"
             :read string-to-number
             :error "Not a float")
-    (bool   :test "^y\\(?:es\\)?\\|no?\\|on\\|off\\|t\\(?:rue\\)?\\|false\\|[01]\\|$"
+    (bool   :test "\\`\\(?:y\\(?:es\\)?\\|no?\\|on\\|off\\|t\\(?:rue\\)?\\|false\\|[01]\\)?\\'"
             :read ,(lambda (x)
                      (pcase x
                        ((or "y" "yes" "t" "true" "1" "on") :yes)
@@ -123,17 +123,17 @@ See argument types in `doom-cli-argument-types', and `defcli!' for usage.")
                             (decoded-time-minute ts)
                             (decoded-time-second ts))))
             :read parse-time-string
-            :error "Not a valid date (try YYYY-MM-DD or a date produced by `date')")
+            :error "Not a valid time (try HH:MM:SS or a time produced by `date')")
     (duration :test ,(lambda (str)
                        (not (cl-loop for d in (split-string-and-unquote str " ")
                                      unless (string-match-p "^[0-9]+[hmsdMY]$" d)
                                      return t)))
               :read ,(doom-rpartial #'split-string-and-unquote " ")
               :error "Not a valid duration (e.g. 5h 20m 40s 2Y 1M)")
-    (size :test "^[0-9]+[kmgt]?b$"
+    (size :test "\\`[0-9]+\\(?:\\.[0-9]+\\)?[kmgt]?b\\'"
           :read ,(lambda (str)
                    (save-match-data
-                     (and (string-match "^\\([0-9]+\\(?:\\.[0-9]+\\)\\)\\([kmgt]?b\\)$" str)
+                     (and (string-match "\\`\\([0-9]+\\(?:\\.[0-9]+\\)?\\)\\([kmgt]?b\\)\\'" str)
                           (* (string-to-number (match-string 1 str))
                              (or (cdr (assoc (match-string 2 str)
                                              '(("kb" . 1000)
