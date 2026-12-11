@@ -833,10 +833,13 @@ executable context."
                 args nil))
 
          ((and (stringp arg)
-               (string-match "^\\(-\\([^-]\\{2,\\}\\)\\)" arg))
-          (let ((chars (split-string (match-string 2 arg) "" t)))
-            (dolist (ch (nreverse chars))
-              (push (concat "-" ch) args))))
+               (string-match "\\`-[^-]\\{2,\\}" arg))
+          (cond ((= (match-end 0) (length arg))
+                 (dolist (ch (nreverse (split-string (substring arg 1) "" t)))
+                   (push (concat "-" ch) args)))
+                ;; Malformed, e.g. -ab-c
+                (rest? (push arg arguments))
+                ((signal 'doom-cli-unrecognized-option-error (list arg)))))
 
          ((and (stringp arg)
                (or (string-match "^\\(--\\w[a-z0-9-_]+\\)\\(?:=\\(.*\\)\\)?$" arg)
