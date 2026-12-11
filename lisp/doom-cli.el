@@ -1463,8 +1463,7 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
   "Immediately load all autoloaded CLIs."
   (let ((prefix (doom-cli-context-prefix context)))
     (dolist (file (cl-loop for dir in doom-cli-load-path
-                           append (doom-glob dir (format "%s-*" prefix))
-                           append (doom-glob dir (format "%s-*.el" prefix))))
+                           append (doom-glob dir (format "%s-*" prefix))))
       (when (doom-cli-executable-p file)
         (doom-cli--load-executable file prefix))))
   (dolist (key (hash-table-keys doom-cli--table))
