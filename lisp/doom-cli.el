@@ -828,8 +828,8 @@ executable context."
       (save-match-data
         (cond
          ((equal arg "--")
-          (doom-log "context-parse: found arg separator" arg)
-          (setq arguments (cdr args)
+          (doom-log "context-parse: found arg separator")
+          (setq arguments (nconc (nreverse args) arguments)
                 args nil))
 
          ((and (stringp arg)
