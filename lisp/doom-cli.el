@@ -103,9 +103,9 @@ See argument types in `doom-cli-argument-types', and `defcli!' for usage.")
     (float  :test "\\`[0-9]+\\(\\.[0-9]+\\)\\'"
             :read string-to-number
             :error "Not a float")
-    (bool   :test "\\`\\(?:y\\(?:es\\)?\\|no?\\|on\\|off\\|t\\(?:rue\\)?\\|false\\|[01]\\)?\\'"
+    (bool   :test "\\`\\(?:y\\(?:es\\)?\\|no?\\|on\\|off\\|t\\(?:rue\\)?\\|nil\\|false\\|[01]\\)?\\'"
             :read ,(lambda (x)
-                     (pcase x
+                     (pcase (downcase x)
                        ((or "y" "yes" "t" "true" "1" "on") :yes)
                        ((or "n" "no"  "nil" "false" "0" "off") :no)))
             :error "Not a valid boolean, should be blank or one of: yes, no, y, n, true, false, on, off"
@@ -135,7 +135,7 @@ See argument types in `doom-cli-argument-types', and `defcli!' for usage.")
                    (save-match-data
                      (and (string-match "\\`\\([0-9]+\\(?:\\.[0-9]+\\)?\\)\\([kmgt]?b\\)\\'" str)
                           (* (string-to-number (match-string 1 str))
-                             (or (cdr (assoc (match-string 2 str)
+                             (or (cdr (assoc (downcase (match-string 2 str))
                                              '(("kb" . 1000)
                                                ("mb" . 1000000)
                                                ("gb" . 1000000000)
