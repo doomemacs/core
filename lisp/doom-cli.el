@@ -376,11 +376,13 @@ If NORESOLVE?, don't follow aliases."
   (when-let* ((cli (doom-cli--get command noload?)))
     (if noresolve?
         cli
-      (let (path)
-        (while (setq path (ignore-errors (doom-cli-alias cli)))
-          (setq cli (doom-cli-get path t noload?)))
-        (unless cli
-          (signal 'doom-cli-command-not-found-error (or path command)))
+      (let (path seen)
+        (while (setq path (doom-cli-alias cli))
+          (when (member path seen)
+            (signal 'doom-cli-error (list 'circular-alias path)))
+          (push path seen)
+          (setq cli (or (doom-cli-get path t noload?)
+                        (signal 'doom-cli-command-not-found-error path))))
         cli))))
 
 (defun doom-cli-path (cli &optional noload?)
@@ -390,9 +392,11 @@ If NOLOAD? is non-nil, don't autoload deferred CLIs (see `doom-cli-get')."
   (when cli
     (cons
      cli (let (alias paths)
-           (while (setq alias (ignore-errors (doom-cli-alias cli)))
+           (while (setq alias (and cli (doom-cli-alias cli)))
              (and (setq cli (doom-cli-get alias t noload?))
-                  (push cli paths)))
+                  (if (memq cli paths)
+                      (setq cli nil)  ; circular alias
+                    (push cli paths))))
            (nreverse paths)))))
 
 (defun doom-cli-find (command &optional nopartials?)
