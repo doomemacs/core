@@ -216,6 +216,7 @@ Can be `pwsh' if invoked via bin/doom.ps1, or `sh' in unix environments.")
 
 (defvar doom-cli--context nil)
 (defvar doom-cli--group-plist nil)
+(defvar doom-cli--loading nil)
 (defvar doom-cli--table (make-hash-table :test 'equal))
 
 
@@ -345,7 +346,7 @@ has any ;;;###if cookie, its condition must pass."
    doom-cli-load-path '("" ".el") #'doom-cli-executable-p))
 
 (defun doom-cli--load-executable (file prefix)
-  (dlet ((doom-cli--loading t))
+  (let ((doom-cli--loading t))
     (defcli-group! :prefix prefix
       (doom-load file))))
 
@@ -1460,8 +1461,7 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
 
 (defun doom-cli-load-all (context)
   "Immediately load all autoloaded CLIs."
-  (let ((doom-cli--loading t)
-        (prefix (doom-cli-context-prefix context)))
+  (let ((prefix (doom-cli-context-prefix context)))
     (dolist (file (cl-loop for dir in doom-cli-load-path
                            append (doom-glob dir (format "%s-*" prefix))
                            append (doom-glob dir (format "%s-*.el" prefix))))
@@ -1954,7 +1954,6 @@ context (so you don't have to pass a context)."
                     ,@(doom-cli-context-command doom-cli--context)))
                  doom-cli--context))
 
-(defvar doom-cli--loading nil)
 (defun run! (prefix &rest args)
   "Parse and execute ARGS.
 
