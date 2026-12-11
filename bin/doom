@@ -230,7 +230,7 @@ SEE ALSO:
     doom-* executable with a doomscript shebang line in `$DOOMDIR'/bin/ or
     `$DOOMPATH' (which you can set)."
   (when bench?
-    (setq doom-cli-benchmark-threshold 'always))
+    (setq doom-cli-log-benchmark-threshold 'always))
   (unless init-file-debug ; debug-mode implies verbose
     (when verbose?
       (setq doom-print-level 'info)))

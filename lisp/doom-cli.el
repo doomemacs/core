@@ -1149,7 +1149,7 @@ benchmark be shown."
                (or (eq (doom-cli-prop cli :benchmark) t)
                    (eq doom-cli-log-benchmark-threshold 'always)
                    (and (eq (doom-cli-prop cli :benchmark :null) :null)
-                        (not (doom-cli-context-pipe-p context 'out t))
+                        (not (doom-cli-context-pipe-p context :out t))
                         (> duration (or doom-cli-log-benchmark-threshold
                                         most-positive-fixnum)))))
       (print! (success "Finished in %s")
