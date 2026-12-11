@@ -354,6 +354,14 @@ has any ;;;###if cookie, its condition must pass."
   (when-let* ((command (doom-cli--command command))
               (cli (or (gethash command doom-cli--table)
                        (and (not noload?)
+                            ;; Executables are named PREFIX-COMMAND, so only
+                            ;; untyped commands with 2+ segments can be found
+                            ;; this way, and not if it's already been loaded.
+                            (stringp (car command))
+                            (cdr command)
+                            (let ((parent (gethash (seq-take command 2) doom-cli--table)))
+                              (or (null parent)
+                                  (doom-cli-autoload parent)))
                             (when-let* ((file (doom-cli-locate-executable command)))
                               (doom-cli--load-executable file (car command)))
                             (gethash command doom-cli--table)))))
