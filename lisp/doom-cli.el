@@ -185,7 +185,7 @@ Only applies if (exit! :pager) or (exit! :pager?) are called."
 (defvar doom-cli-log-file-format (doom-state-dir "logs/cli.%s.%s.%s")
   "Where to write any output/log file to.
 
-Must have two arguments, one for session id and the other for log type.")
+Must have three arguments: the script prefix, session id, and log type.")
 
 (defvar doom-cli-log-retain 12
   "Number of each log type to retain.")
@@ -421,7 +421,7 @@ Returned in the order they will execute. Includes pseudo CLIs."
 (cl-defun doom-cli-subcommands (command &optional (depth 9999) &key tree? all? predicate?)
   "Return a list of subcommands, DEPTH levels deep, below COMMAND.
 
-  If DEPTH is non-nil, list *all* subcommands, recursively. Otherwise it expects
+  If DEPTH is nil, list *all* subcommands, recursively. Otherwise it expects
 an integer.
   If TREE?, return commands in a tree structure.
   If ALL?, include hidden commands (like aliases)."
@@ -978,8 +978,7 @@ Returns nil if SWITCH isn't a valid option in CONTEXT or none of the associated
   "Return non-nil if TYPE is an active pipe in the local CONTEXT.
 
 TYPE can be one of `:in' (receiving input on stdin) or `:out' (output is piped
-to another process), or any of `local-in', `local-out', `global-in', or
-`global-out'.
+to another process).
 
 If GLOBAL? is non-nil, if TYPE is `:in' or `:out', the global context (the pipes
 active in the super-session, rather than the local Emacs instance) will be
