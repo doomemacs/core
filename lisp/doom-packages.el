@@ -509,6 +509,21 @@ keys."
                                              "\n+\\[Return code: [0-9-]+\\]\n+")))))
      ,@body))
 
+(defun doom-packages--fetch (recipe)
+  "Fetch RECIPE's remote. Return nil if the branch it tracks doesn't exist."
+  (let ((process-environment (cons "LC_ALL=C" process-environment))
+        (start (with-current-buffer (straight--process-buffer)
+                 (point-max))))
+    (condition-case e
+        (straight-vc-fetch-from-remote recipe)
+      (user-error (signal (car e) (cdr e)))
+      (error
+       (unless (with-current-buffer (straight--process-buffer)
+                 (save-excursion
+                   (goto-char start)
+                   (search-forward "couldn't find remote ref" nil t)))
+         (signal (car e) (cdr e)))))))
+
 (defun doom-packages--barf-if-incomplete ()
   (let ((straight-safe-mode t))
     (condition-case _ (straight-check-all)
@@ -799,49 +814,44 @@ keys."
                    commits
                    output)
                (or (cond
-                    ((not (stringp target-ref))
-                     (print! (start "\r(%d/%d) Fetching %s...%s") i total package esc)
-                     (doom-packages--straight-with (straight-vc-fetch-from-remote recipe)
-                       (when .it
-                         (straight-merge-package package)
-                         (setq target-ref (straight-vc-get-commit type local-repo))
-                         (setq output (doom-packages--commit-log-between ref target-ref)
-                               commits (length (split-string output "\n" t)))
-                         (or (not (doom-packages--same-commit-p target-ref ref))
-                             (cl-return)))))
+                    ;; If the fetch fails because the tracked branch is gone
+                    ;; upstream, fall through to a re-clone (see below).
+                    ((and (not (stringp target-ref))
+                          (progn
+                            (print! (start "\r(%d/%d) Fetching %s...%s") i total package esc)
+                            (doom-packages--fetch recipe)))
+                     (straight-merge-package package)
+                     (setq target-ref (straight-vc-get-commit type local-repo))
+                     (setq output (doom-packages--commit-log-between ref target-ref)
+                           commits (length (split-string output "\n" t)))
+                     (or (not (doom-packages--same-commit-p target-ref ref))
+                         (cl-return)))
 
                     ((doom-packages--same-commit-p target-ref ref)
                      (print! (item "\r(%d/%d) %s is up-to-date...%s") i total package esc)
                      (cl-return))
 
-                    ((file-exists-p ".straight-commit")
+                    ((and (stringp target-ref)
+                          (file-exists-p ".straight-commit"))
                      (print! (start "\r(%d/%d) Downloading %s...%s") i total package esc)
                      (delete-directory default-directory t)
                      (straight-vc 'clone 'git recipe target-ref)
                      (doom-packages--same-commit-p target-ref (straight-vc-get-commit type local-repo)))
 
-                    ((if (straight-vc-commit-present-p recipe target-ref)
-                         (print! (start "\r(%d/%d) Checking out %s (%s)...%s")
-                                 i total package (doom-packages--abbrev-commit target-ref) esc)
-                       (print! (start "\r(%d/%d) Fetching %s...%s") i total package esc)
-                       ;; HACK: Repos are single-branch clones, so their
-                       ;;   remote only tracks the branch it was cloned from.
-                       ;;   If upstream renames or deletes it (e.g. master ->
-                       ;;   main), fetching fails forevermore. Fall through to
-                       ;;   a re-clone instead of aborting. See #6934.
-                       (and (let ((process-environment
-                                   (cons "LC_ALL=C" process-environment))
-                                  (start (with-current-buffer (straight--process-buffer)
-                                           (point-max))))
-                              (condition-case e
-                                  (straight-vc-fetch-from-remote recipe)
-                                (error
-                                 (unless (with-current-buffer (straight--process-buffer)
-                                           (save-excursion
-                                             (goto-char start)
-                                             (search-forward "couldn't find remote ref" nil t)))
-                                   (signal (car e) (cdr e))))))
-                            (straight-vc-commit-present-p recipe target-ref)))
+                    ((and (stringp target-ref)
+                          (if (straight-vc-commit-present-p recipe target-ref)
+                              (print! (start "\r(%d/%d) Checking out %s (%s)...%s")
+                                      i total package (doom-packages--abbrev-commit target-ref) esc)
+                            (print! (start "\r(%d/%d) Fetching %s...%s") i total package esc)
+                            ;; HACK: Repos are single-branch clones, so their
+                            ;;   remote only tracks the branch it was cloned
+                            ;;   from. If upstream renames or deletes it (e.g.
+                            ;;   master -> main), fetching fails forevermore
+                            ;;   (unless `straight-vc-git-fetch-from-remote's
+                            ;;   advice could migrate it). Fall through to a
+                            ;;   re-clone instead of aborting. See #6934.
+                            (and (doom-packages--fetch recipe)
+                                 (straight-vc-commit-present-p recipe target-ref))))
                      (straight-vc-check-out-commit recipe target-ref)
                      (or (not (eq type 'git))
                          (setq output (doom-packages--commit-log-between ref target-ref)
@@ -854,6 +864,8 @@ keys."
                        (delete-directory repo 'recursive)
                        (print-group!
                          (straight-use-package (intern package) nil 'no-build))
+                       (unless (stringp target-ref)
+                         (setq target-ref (straight-vc-get-commit type local-repo)))
                        (prog1 (file-directory-p repo)
                          (or (not (eq type 'git))
                              (setq output (doom-packages--commit-log-between ref target-ref)

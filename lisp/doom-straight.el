@@ -346,6 +346,7 @@ this and forces straight to emit a catchable error."
         (condition-case err
             (setq res (apply fn method type args)
                   n 0)
+          (user-error (signal (car err) (cdr err)))
           (error
            (cl-decf n)
            (when (= n 0)
@@ -355,6 +356,120 @@ this and forces straight to emit a catchable error."
                    +doom-straight-retries)
            (sleep-for 1))))
       res)))
+
+;; HACK: If upstream renames its default branch (e.g. master -> main), local
+;;   repos can't follow it. Single-branch clones (Doom's default) only track the
+;;   branch they were cloned from, so fetching errors out. Other clones fetch
+;;   fine, but their remote's HEAD still points to the old branch. Unless the
+;;   recipe explicitly asks for a branch, retarget the local repo at the
+;;   remote's new default branch.
+(defun doom-straight--remote-default-branch (remote &optional old)
+  "Ask REMOTE for its default branch.
+Returns (BRANCH . OLD-EXISTS-P), or nil if it has none. OLD-EXISTS-P is non-nil
+if the branch OLD exists in REMOTE."
+  (let ((output (apply #'straight--process-output
+                       "git" "ls-remote" "--symref" remote "HEAD"
+                       (if old (list (concat "refs/heads/" old))))))
+    (when (string-match "^ref: refs/heads/\\([^\t\n]+\\)\tHEAD$" output)
+      (cons (match-string 1 output)
+            (and old
+                 (string-match-p (concat "\trefs/heads/" (regexp-quote old) "$")
+                                 output)
+                 t)))))
+
+(defun doom-straight--switch-default-branch (remote old new &optional keep-old-p)
+  "Make REMOTE's NEW branch the default one in the current repo, instead of OLD."
+  (straight--process-output "git" "remote" "set-head" remote new)
+  ;; Fails harmlessly if there is no local OLD branch or NEW already exists.
+  (ignore-errors
+    (straight--process-output "git" "branch" "-m" old new)
+    (straight--process-output
+     "git" "branch" "--set-upstream-to" (format "%s/%s" remote new) new))
+  (unless keep-old-p
+    (ignore-errors
+      (straight--process-output
+       "git" "update-ref" "-d" (format "refs/remotes/%s/%s" remote old)))))
+
+(define-advice straight-vc-git-fetch-from-remote (:around (fn recipe &optional from-upstream) migrate-default-branch)
+  (if (or (not noninteractive) from-upstream)
+      (funcall fn recipe from-upstream)
+    (let ((process-environment (cons "LC_ALL=C" process-environment))
+          (start (with-current-buffer (straight--process-buffer)
+                   (point-max))))
+      (straight-vc-git--destructure recipe (local-repo remote branch)
+        (condition-case e
+            (prog1 (funcall fn recipe from-upstream)
+              ;; The fetch succeeded, but if it updated other branches and not
+              ;; the one we think is the default, ask the remote if it still is.
+              ;; Costs a round trip, hence the heuristic.
+              (unless branch
+                (ignore-errors
+                  (when-let*
+                      ((updated
+                        (with-current-buffer (straight--process-buffer)
+                          (save-excursion
+                            (goto-char start)
+                            (cl-loop with re = (format " -> %s/\\(.+\\)$" (regexp-quote remote))
+                                     while (re-search-forward re nil t)
+                                     collect (match-string-no-properties 1)))))
+                       (old (string-remove-prefix
+                             (concat remote "/")
+                             (straight--process-output
+                              "git" "symbolic-ref" "--short"
+                              (format "refs/remotes/%s/HEAD" remote))))
+                       ((not (member old updated)))
+                       (default (doom-straight--remote-default-branch remote old))
+                       (new (car default))
+                       ((not (equal new old))))
+                    (print! (warn "%s: upstream's default branch changed from %S to %S, switching")
+                            local-repo old new)
+                    (doom-straight--switch-default-branch remote old new (cdr default))))))
+          (error
+           (let ((old (with-current-buffer (straight--process-buffer)
+                        (save-excursion
+                          (goto-char start)
+                          (and (re-search-forward
+                                "couldn't find remote ref \\(?:refs/heads/\\)?\\([^\n]+\\)" nil t)
+                               (match-string-no-properties 1))))))
+             (unless old
+               (signal (car e) (cdr e)))
+             (when (equal branch old)
+               (user-error "%s: branch %S no longer exists upstream; change or remove its :branch"
+                           local-repo old))
+             (condition-case nil
+                 (let ((new (car (doom-straight--remote-default-branch remote))))
+                   (when (or (null new) (equal new old))
+                     (error "Couldn't determine the remote's new default branch"))
+                   (print! (warn "%s: upstream branch %S is gone, switching to %S")
+                           local-repo old new)
+                   (straight--process-output "git" "remote" "set-branches" remote new)
+                   (funcall fn recipe from-upstream)
+                   (doom-straight--switch-default-branch remote old new)
+                   t)
+               (error (signal (car e) (cdr e)))))))))))
+
+;; HACK: straight signals a plain `error' if a package isn't in the local recipe
+;;   repos (e.g. it was added to MELPA after they were last pulled). Update them
+;;   once, lazily, and retry before giving up.
+(defvar doom-packages--cli-updated-recipes)
+(defvar doom-straight--updating-recipes nil)
+(define-advice straight--convert-recipe (:around (fn &rest args) update-recipes-if-missing)
+  (if (or (not noninteractive)
+          doom-straight--updating-recipes
+          (bound-and-true-p doom-packages--cli-updated-recipes))
+      (apply fn args)
+    ;; `debug-on-error' is on, so avoid `condition-case-unless-debug'
+    (condition-case e
+        (apply fn args)
+      (error
+       (unless (and (stringp (cadr e))
+                    (string-prefix-p "Could not find package " (cadr e)))
+         (signal (car e) (cdr e)))
+       (print! (warn "No recipe found for %S; updating recipe repos and retrying...")
+               (car args))
+       (let ((doom-straight--updating-recipes t))
+         (doom-packages--cli-recipes-update))
+       (apply fn args)))))
 
 ;; HACK: Line encoding issues can plague repos with dirty worktree prompts when
 ;;   updating packages or "Local variables entry is missing the suffix" errors
