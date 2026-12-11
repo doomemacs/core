@@ -655,22 +655,19 @@ Throws `doom-cli-invalid-option-error' for illegal values."
           (signal 'doom-cli-invalid-option-error
                   (list types option value errors)))))))
 
+(defun doom-cli--option-switch-p (spec)
+  (and (stringp spec)
+       (string-match-p "^-\\(?:-[a-zA-Z0-9]\\|[^-]$\\)" spec)))
+
 (defun doom-cli--read-option-switches (optspec)
-  (delq
-   nil (cl-loop for spec in optspec
-                if (and (stringp spec)
-                        (string-match-p "^-\\(?:-[a-zA-Z0-9]\\|[^-]$\\)" spec))
-                collect spec)))
+  (seq-filter #'doom-cli--option-switch-p optspec))
 
 (defun doom-cli--read-option-args (argspec)
-  (delq
-   nil (cl-loop for spec in argspec
-                if (or (and (stringp spec)
-                            (not (string-match-p "^-\\(?:-[a-zA-Z0-9]\\|[^-]$\\)" spec)))
-                       (keywordp spec)
-                       (symbolp spec)
-                       (listp spec))
-                collect spec)))
+  (cl-loop for spec in argspec
+           if (and spec
+                   (or (stringp spec) (symbolp spec) (listp spec))
+                   (not (doom-cli--option-switch-p spec)))
+           collect spec))
 
 (defun doom-cli--make-option-generic (symbol spec &optional docs)
   (make-doom-cli-option
@@ -2047,11 +2044,12 @@ Same as `doom-cli-context-put' with the active CLI context as the first
 argument. Use `get!' or `doom-cli-context-get' to retrieve these values.
 
 \(fn KEY VAL...)"
-  (cl-loop with last-val = nil
-           for (key val) on (cons key (cons val pairs)) by #'cddr
-           do (doom-cli-context-put doom-cli--context key val)
-           and do (setq last-val val)
-           finally return last-val))
+  (let ((pairs (cons key (cons val pairs)))
+        last-val)
+    (while pairs
+      (setq last-val (doom-cli-context-put
+                      doom-cli--context (pop pairs) (pop pairs))))
+    last-val))
 
 
 ;;; ** doom-cli-help
@@ -2357,7 +2355,7 @@ The alist's CAR are lists of formatted switches plus their arguments, e.g.
                             nil (cons (when-let* ((docs (doom-cli-option-docs option)))
                                         (concat docs "."))
                                       (cl-loop for (flags . docs) in docs
-                                               unless (equal (seq-difference flags switches) flags)
+                                               if (seq-intersection flags switches)
                                                collect docs)))
                            '("TODO"))
                        "\n\n"))
