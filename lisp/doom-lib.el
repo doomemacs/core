@@ -225,7 +225,7 @@ the value of the last one, or nil if there are none."
            (propertize (concat "* %d:%.06f:%s" (if (not absolute?) ":") text)
                        'face 'font-lock-doc-face)
            level
-           (float-time (time-subtract (current-time) before-init-time))
+           (float-time (time-since before-init-time))
            (mapconcat
             (lambda (x) (format "%s" x))
             (unless absolute?

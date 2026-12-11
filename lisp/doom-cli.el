@@ -1141,7 +1141,7 @@ benchmark be shown."
             gcs-done gc-elapsed)
   (when-let* ((init-time (doom-cli-context-init-time context))
               (cli       (doom-cli-get context))
-              (duration  (float-time (time-subtract (current-time) init-time)))
+              (duration  (float-time (time-since init-time)))
               (hours     (/ (truncate duration) 60 60))
               (minutes   (- (/ (truncate duration) 60) (* hours 60)))
               (seconds   (- duration (* hours 60 60) (* minutes 60))))
