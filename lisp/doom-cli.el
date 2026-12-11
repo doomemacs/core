@@ -481,7 +481,7 @@ to reach them."
 Return nil if CLI (a `doom-cli') has no explicit documentation."
   (ignore-errors (cdr (assoc "SUMMARY" (doom-cli-docs cli)))))
 
-(defun doom-cli--bindings (cli context &optional seen)
+(defun doom-cli--bindings (cli context)
   "Return a CLI with a value alist in a cons cell."
   (let* ((optspec (doom-cli-options cli))
          (argspec (doom-cli-arguments cli))
@@ -496,13 +496,10 @@ Return nil if CLI (a `doom-cli') has no explicit documentation."
     ;; Populate options
     (let ((options (doom-cli-context-options context)))
       (dolist (opt optspec)
-        (when-let* ((option (cl-loop for flag in (doom-cli-option-switches opt)
-                                     if (cdr (assoc flag options))
-                                     return (cons flag it))))
-          (unless (member (car option) seen)
-            (setf (alist-get (doom-cli-option-symbol opt) alist)
-                  (cdr option))
-            (push (car option) seen)))))
+        (when-let* ((value (cl-loop for flag in (doom-cli-option-switches opt)
+                                    if (cdr (assoc flag options))
+                                    return it)))
+          (setf (alist-get (doom-cli-option-symbol opt) alist) value))))
     ;; Populate arguments
     (let* ((arglist  (doom-cli-context-arguments context))
            (rest     (copy-sequence (map-elt arglist (doom-cli-command cli))))
@@ -774,13 +771,12 @@ executable context."
            (signal 'doom-cli-command-not-found-error
                    (append command (alist-get t (doom-cli-context-arguments context)))))
 
-          ((let ((seen '(t))
-                 runners)
+          ((let (runners)
              (dolist (cli (doom-cli-find command (doom-cli-type cli)))
                ;; Pseudo commands may have implicit, do-nothing partials.
                (when-let* ((rcli (doom-cli-get cli))
                            ((doom-cli-fn rcli)))
-                 (push (cons rcli (doom-cli--bindings cli context seen))
+                 (push (cons rcli (doom-cli--bindings cli context))
                        runners)))
              (pcase-dolist (`(,cli . ,bindings) (nreverse runners))
                (doom-cli-execute cli bindings))
