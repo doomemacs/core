@@ -502,7 +502,8 @@ Return nil if CLI (a `doom-cli') has no explicit documentation."
           (setf (alist-get (doom-cli-option-symbol opt) alist) value))))
     ;; Populate arguments
     (let* ((arglist  (doom-cli-context-arguments context))
-           (rest     (copy-sequence (map-elt arglist (doom-cli-command cli))))
+           (rest     (copy-sequence (alist-get (doom-cli-command cli) arglist
+                                               nil nil #'equal)))
            (args     (copy-sequence (alist-get t arglist)))
            (argc     (length args))
            (required (alist-get '&required argspec))
@@ -898,8 +899,9 @@ executable context."
                 (push (doom-cli-key pcli) (doom-cli-context-path context))))
             ;; Collect &rest for this command
             (setf (doom-cli-context-command context) key
-                  (map-elt (doom-cli-context-arguments context)
-                           (doom-cli-command rcli))
+                  (alist-get (doom-cli-command rcli)
+                             (doom-cli-context-arguments context)
+                             nil nil #'equal)
                   (copy-sequence args))
             ;; Initialize options associated with this command to a nil value;
             ;; this simplifies existence validation later.
@@ -907,7 +909,8 @@ executable context."
               (dolist (option (doom-cli-options cli))
                 (dolist (switch (doom-cli-option-switches option))
                   (unless (assoc switch (doom-cli-context-options context))
-                    (setf (map-elt (doom-cli-context-options context) switch)
+                    (setf (alist-get switch (doom-cli-context-options context)
+                                     nil nil #'equal)
                           nil)))))
             ;; If this command uses &rest, stop processing commands from this
             ;; point on and pass the rest (of the unprocessed arguments) to it.
