@@ -633,20 +633,24 @@ Throws `doom-cli-invalid-option-error' for illegal values."
             (cl-destructuring-bind (&key test read error &allow-other-keys)
                 (if (or (symbolp type)
                         (and (stringp type)
-                             (string-match-p "^[A-Z0-9-_]+$" type)))
+                             (let (case-fold-search)
+                               (string-match-p "\\`[A-Z0-9_-]+\\'" type))))
                     (cdr (assq (if (symbolp type) type (intern (downcase type)))
                                doom-cli-option-arg-types))
-                  (list 'str :test #'stringp))
-              (condition-case-unless-debug e
-                  (or (and (or (null test)
-                               (if (stringp test)
-                                   (and (string-match-p test value) t)
-                                 (funcall test value)))
-                           (or (null read)
-                               (setf (nth i values) (funcall read value)))
-                           (throw 'done t))
-                      (push error errors))
-                ((invalid-regexp invalid-read-syntax)
+                  (list :test #'stringp))
+              ;; `debug-on-error' is on, avoid `condition-case-unless-debug'
+              (condition-case e
+                  (if (or (null test)
+                          (if (stringp test)
+                              (string-match-p test value)
+                            (funcall test value)))
+                      (progn
+                        (when read
+                          (setf (nth i values) (funcall read value)))
+                        (throw 'done t))
+                    (when error
+                      (push error errors)))
+                ((invalid-regexp invalid-read-syntax end-of-file)
                  (push (error-message-string e) errors)))))
           (signal 'doom-cli-invalid-option-error
                   (list types option value errors)))))))
