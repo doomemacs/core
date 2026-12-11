@@ -684,7 +684,7 @@ Throws `doom-cli-invalid-option-error' for illegal values."
                         (memq :no args))))
       (signal 'doom-cli-definition-error
               (list "Argument type %s cannot accept arguments for: %s"
-                    '&flag (mapconcat #'symbol-name spec ", "))))
+                    '&flag (mapconcat (lambda (s) (format "%s" s)) spec ", "))))
     (make-doom-cli-option
      :symbol symbol
      :docs docs
