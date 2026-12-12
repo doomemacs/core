@@ -1045,6 +1045,7 @@ considered as well."
          (executing-kbd-macro nil)
          (load-read-function #'read)
          (backtrace (doom-backtrace))
+         (initialized? (doom-cli-context-p context))
          (context (or context (make-doom-cli-context)))
          (straight-error
           (and (bound-and-true-p straight-process-buffer)
@@ -1075,7 +1076,7 @@ considered as well."
       (let* ((generic? (eq (car data) 'error))
              (doom-cli-log-backtrace-depth doom-cli-log-backtrace-depth)
              (print-escape-newlines t))
-        (if (doom-cli-context-p context)
+        (if initialized?
             (print! (error "There was an unexpected runtime error"))
           (print! (bold (error "There was a fatal initialization error"))))
         (print-group!
