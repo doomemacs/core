@@ -979,10 +979,7 @@ Returns nil if SWITCH isn't a valid option in CONTEXT or none of the associated
     (cl-loop with command = (doom-cli-context-command context)
              for cli in (doom-cli-find command)
              if (seq-find (lambda (opt)
-                            (let ((switches (doom-cli-option-switches opt)))
-                              (or (member switch switches)
-                                  (and (doom-cli-option-flag-p opt)
-                                       (string-prefix-p "--no-" switch)))))
+                            (member switch (doom-cli-option-switches opt)))
                           (doom-cli-options cli))
              return it)))
 
