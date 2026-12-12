@@ -601,8 +601,8 @@ See `doom-profile-dir' for possible values for PROFILE."
 
 (defmacro file! ()
   "Return the file of the file this macro was called."
-  (or (bound-and-true-p byte-compile-current-file)
-      load-file-name
+  (or load-file-name
+      (bound-and-true-p byte-compile-current-file)
       (buffer-file-name (buffer-base-buffer))  ; for `eval'
       ;; REVIEW: Use `macroexp-file-name' once 27 support is dropped.
       (let ((file (car (last current-load-list))))
