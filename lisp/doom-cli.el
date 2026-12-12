@@ -1919,14 +1919,14 @@ yet. They won't be included in command listings (by help documentation)."
 (defmacro defcli-autoload! (commandspec &optional path &rest plist)
   "Defer loading of PATHS until PREFIX is called."
   `(let* ((doom-cli--group-plist (append (list ,@plist) doom-cli--group-plist))
-          (commandspec (doom-cli-command-normalize ',commandspec))
+          (commandspec (doom-cli-command-normalize ',commandspec doom-cli--group-plist))
           (commands (doom-cli--command-expand commandspec))
           (path (or ,path
                     (when-let* ((cmd  (car commands))
                                 (last (car (last cmd)))
                                 (last (if (listp last) (car last) last)))
                       (format "%s" last))
-                    (error "Failed to deduce autoload path for: %s" spec)))
+                    (error "Failed to deduce autoload path for: %s" commandspec)))
           (cli (doom-cli-get (car commands) nil t)))
      (when (or (null cli)
                (doom-cli-autoload cli))
