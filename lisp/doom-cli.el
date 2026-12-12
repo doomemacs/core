@@ -1826,8 +1826,11 @@ ignored.
                   (type     (if (keywordp (car command)) (pop command)))
                   (commands (doom-cli--command-expand command t))
                   (target   (pop commands)))
+             ;; PLIST may contain a property more than once (e.g. once for
+             ;; this command, and again from a parent `defcli-group!').
              (dolist (prop '(:autoload :alias :partial :hide))
-               (cl-remf plist prop))
+               (while (plist-member plist prop)
+                 (cl-remf plist prop)))
              (puthash (delq nil (cons type target))
                       (make-doom-cli
                        :command target
