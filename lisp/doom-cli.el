@@ -842,11 +842,14 @@ executable context."
                 ((signal 'doom-cli-unrecognized-option-error (list arg)))))
 
          ((and (stringp arg)
-               (or (string-match "^\\(--\\w[a-z0-9-_]+\\)\\(?:=\\(.*\\)\\)?$" arg)
-                   (string-match "^\\(-[^-]\\)$" arg)))
+               (or (string-match "\\`\\(--\\w[a-z0-9_-]*\\)\\(=\\|\\'\\)" arg)
+                   (string-match "\\`\\(-[^-]\\)\\'" arg)))
           (doom-log "context-parse: found switch %S" arg)
           (catch :skip
             (let* ((fullflag (match-string 1 arg))
+                   ;; Read this now; the lookups below clobber the match data.
+                   (explicit-arg (if (equal (match-string 2 arg) "=")
+                                     (substring arg (match-end 0))))
                    (normflag (if (string-prefix-p "--no-" fullflag)
                                  (concat "--" (substring fullflag 5))
                                fullflag))
@@ -860,21 +863,21 @@ executable context."
                                  (throw :skip t))
                                (signal 'doom-cli-unrecognized-option-error
                                        (list fullflag))))
-                   (explicit-arg (match-string 2 arg))
                    (arity (length (doom-cli-option-arguments option)))
+                   (nargs (if explicit-arg (max 0 (1- arity)) arity))
                    (key (if (doom-cli-option-multiple-p option)
                             (car (doom-cli-option-switches option))
                           normflag)))
               (doom-cli-context-put
                context key
-               (let ((value (seq-take args arity)))
+               (let ((value (seq-take args nargs)))
                  (when explicit-arg
                    (push explicit-arg value))
                  (when (/= (length value) arity)
                    (signal 'doom-cli-wrong-number-of-arguments-error
                            (list (doom-cli--command context)
                                  fullflag value arity arity)))
-                 (setq args  (seq-drop args arity)
+                 (setq args  (seq-drop args nargs)
                        value (apply #'doom-cli-option-validate option value))
                  (cond ((doom-cli-option-flag-p option)
                         (if (string-prefix-p "--no-" fullflag) :no :yes))
@@ -1386,11 +1389,15 @@ Arguments don't have to be switches either."
           newargs)
       (when omit
         (while argv
-          (let ((arg (pop argv)))
-            (if-let* ((n (cdr (assoc arg omit))))
+          (let* ((arg (pop argv))
+                 (inline? (and (stringp arg)
+                               (string-match-p "\\`--[^=]+=" arg)))
+                 (flag (if inline? (car (split-string arg "=")) arg)))
+            (if-let* ((n (cdr (assoc flag omit))))
                 (if (= n -1)
                     (setq argv nil)
-                  (dotimes (_ n) (pop argv)))
+                  (dotimes (_ (if inline? (max 0 (1- n)) n))
+                    (pop argv)))
               (push arg newargs)))))
       (doom-cli--exit (cons "$1" (or (nreverse newargs) argv))
                       context))))
