@@ -1989,13 +1989,11 @@ See `doom-cli--restart' for implementation details."
 (defun call! (&rest command)
   "A convenience wrapper around `doom-cli-call'.
 
-Implicitly resolves COMMAND relative to the running CLI, and uses the active
-context (so you don't have to pass a context)."
+Implicitly resolves COMMAND relative to the running script's prefix, and uses
+the active context (so you don't have to pass a context)."
   (doom-cli-call (doom-cli-command-normalize
                   (flatten-list command)
-                  `(:prefix
-                    ,(doom-cli-context-prefix doom-cli--context)
-                    ,@(doom-cli-context-command doom-cli--context)))
+                  (list :prefix (doom-cli-context-prefix doom-cli--context)))
                  doom-cli--context))
 
 (defun run! (prefix &rest args)
