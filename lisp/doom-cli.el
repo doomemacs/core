@@ -1246,20 +1246,22 @@ Emacs' batch library lacks an implementation of the exec system call."
          (command (if (listp args) (doom-cli--quote-args args) args))
          (persistent-files (list script-file context-file))
          (persisted-env
-          (cl-remove-if-not
-           #'cdr (append
-                  `(("DOOMPROFILE" . ,(if (getenv "DOOMPROFILE") (doom-profile->id doom-profile)))
-                    ("EMACSDIR" . ,doom-emacs-dir)
-                    ("DOOMDIR" . ,doom-user-dir)
-                    ("DEBUG" . ,(if doom-debug-mode (number-to-string doom-log-level)))
-                    ("__DOOMPID" . ,(number-to-string (doom-cli-context-pid context)))
-                    ("__DOOMSTEP" . ,(number-to-string (cl-incf (doom-cli-context-step context))))
-                    ("__DOOMCONTEXT" . ,context-file))
-                  (save-match-data
-                    (cl-loop with initial-env = (get 'process-environment 'initial-value)
-                             for env in (seq-difference process-environment initial-env)
-                             if (string-match "^\\([a-zA-Z0-9_][^=]+\\)=\\(.+\\)$" env)
-                             collect (cons (match-string 1 env) (match-string 2 env))))))))
+          (seq-filter
+           #'cdr `(("DOOMPROFILE" . ,(getenv "DOOMPROFILE"))
+                   ("EMACSDIR" . ,doom-emacs-dir)
+                   ("DOOMDIR" . ,doom-user-dir)
+                   ("DEBUG" . ,(if doom-debug-mode (number-to-string doom-log-level)))
+                   ("__DOOMPID" . ,(number-to-string (doom-cli-context-pid context)))
+                   ("__DOOMSTEP" . ,(number-to-string (cl-incf (doom-cli-context-step context))))
+                   ("__DOOMCONTEXT" . ,context-file)
+                   ,@(save-match-data
+                       (cl-loop with initial-env = (get 'process-environment 'initial-value)
+                                for env in (seq-difference process-environment initial-env)
+                                ;; The value may span multiple lines
+                                if (and (string-match "\\`\\([a-zA-Z0-9_][^=]*\\)=" env)
+                                        (< (match-end 0) (length env)))
+                                collect (cons (match-string 1 env)
+                                              (substring env (match-end 0)))))))))
     (with-file-modes #o600
       (doom-log "restart: writing context to %s" context-file)
       (doom-file-write
