@@ -1074,7 +1074,6 @@ considered as well."
                       error-file))))
      ((eq type 'error)
       (let* ((generic? (eq (car data) 'error))
-             (doom-cli-log-backtrace-depth doom-cli-log-backtrace-depth)
              (print-escape-newlines t))
         (if initialized?
             (print! (error "There was an unexpected runtime error"))
@@ -1087,8 +1086,7 @@ considered as well."
           (unless generic?
             (print! "%s %s" (bold "Details:")
                     (let* ((print-level 4)
-                           (print-circle t)
-                           (print-escape-newlines t))
+                           (print-circle t))
                       (prin1-to-string (cdr data)))))
           (when backtrace
             (print! (bold "Backtrace:"))
@@ -1212,14 +1210,14 @@ read/use it (e.g. like a :help CLI)."
   (let ((oldcommand (doom-cli-context-command context)))
     (if oldcommand
         (doom-log "call: %s -> %s" oldcommand args)
-      (doom-log "call: %s" oldcommand args))
+      (doom-log "call: %s" args))
     (when error
       (setf (doom-cli-context-error context) error))
     (setf (doom-cli-context-command context) nil
           (doom-cli-context-arguments context) nil
           (doom-cli-context-meta-p context) nil)
     (doom-cli-context-execute
-     (doom-cli-context-parse args (or context doom-cli--context)))))
+     (doom-cli-context-parse args context))))
 
 (defun doom-cli--restart (args context)
   "Restart the current CLI session.
@@ -1410,8 +1408,7 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
            (doom-cli--exit 0 context))
 
           ((null (or pager (executable-find "less")))
-           (user-error "No pager set or available")
-           (doom-cli--exit 1 context))
+           (user-error "No pager set or available"))
 
           ((or (doom-cli-context-pipe-p context :out t)
                (equal pager ""))
@@ -2528,8 +2525,6 @@ OPTIONS:
                                  :docs? t)
                                 doom-print-indent-increment)))
                ("--similar"
-                (unless command
-                  (user-error "No command specified"))
                 (let ((similar (doom-cli-help-similar-commands command 0.4)))
                   (print! "Similar commands:")
                   (if (not similar)
