@@ -1510,12 +1510,14 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
   ;; No dedicated handler, so report it as an unexpected error.
   (doom-cli-debugger 'error (cons type data) context))
 
-(cl-defmethod doom-cli-handle-error (_context (_type (eql 'user-error)) data)
+;; NOTE: The eql specializers below are intentionally unquoted. Emacs 27 does
+;;   not evaluate them, and Emacs 28+ treats a bare symbol as a literal.
+(cl-defmethod doom-cli-handle-error (_context (_type (eql user-error)) data)
   (print! (red "Error: %s") (car data))
   (print! "\nAborting...")
   3)
 
-(cl-defmethod doom-cli-handle-error (context (type (eql 'doom-cli-wrong-number-of-arguments-error)) data)
+(cl-defmethod doom-cli-handle-error (context (type (eql doom-cli-wrong-number-of-arguments-error)) data)
   (pcase-let ((`(,command ,flag ,args ,min ,max) data))
     (print! (red "Error: %S expected %s argument%s, but got %d")
             (or flag (doom-cli-command-string
@@ -1532,13 +1534,13 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
                    context (cons type data))
     5))
 
-(cl-defmethod doom-cli-handle-error (context (type (eql 'doom-cli-unrecognized-option-error)) data)
+(cl-defmethod doom-cli-handle-error (context (type (eql doom-cli-unrecognized-option-error)) data)
   (print! (red "Error: unknown option %s") (car data))
   (doom-cli-call `(:help "--synopsis" "--postamble" ,@(cdr (doom-cli--command context)))
                  context (cons type data))
   5)
 
-(cl-defmethod doom-cli-handle-error (context (type (eql 'doom-cli-invalid-option-error)) data)
+(cl-defmethod doom-cli-handle-error (context (type (eql doom-cli-invalid-option-error)) data)
   (pcase-let ((`(,_types ,option ,value ,errors) data))
     (print! (red "Error: %s received invalid value %S")
             (string-join (doom-cli-option-switches option) "/")
@@ -1549,7 +1551,7 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
                    context (cons type data))
     5))
 
-(cl-defmethod doom-cli-handle-error (context (type (eql 'doom-cli-command-not-found-error)) data)
+(cl-defmethod doom-cli-handle-error (context (type (eql doom-cli-command-not-found-error)) data)
   (let* ((command data)
          (cli (doom-cli-get command)))
     (cond ((null cli)
@@ -1563,7 +1565,7 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
                           context (cons type data))))
     4))
 
-(cl-defmethod doom-cli-handle-error (_context (type (eql 'doom-cli-invalid-prefix-error)) data)
+(cl-defmethod doom-cli-handle-error (_context (type (eql doom-cli-invalid-prefix-error)) data)
   (let ((prefix (car data)))
     (print! (red "Error: `run!' called with invalid prefix %S") prefix)
     (if-let* ((suggested (cl-loop for cli being the hash-value of doom-cli--table
