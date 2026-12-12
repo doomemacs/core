@@ -1506,7 +1506,9 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
   (dolist (key (hash-table-keys doom-cli--table))
     (doom-cli-load (gethash key doom-cli--table))))
 
-(cl-defgeneric doom-cli-handle-error (_context type data))
+(cl-defgeneric doom-cli-handle-error (context type data)
+  ;; No dedicated handler, so report it as an unexpected error.
+  (doom-cli-debugger 'error (cons type data) context))
 
 (cl-defmethod doom-cli-handle-error (_context (_type (eql 'user-error)) data)
   (print! (red "Error: %s") (car data))
