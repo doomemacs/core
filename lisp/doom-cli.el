@@ -1902,7 +1902,7 @@ WHEN specifies what version this command was rendered obsolete."
            (setq target (doom-cli-command-normalize target doom-cli--group-plist))
            (print! (warn "It will eventually be removed; use '%s' instead.")
                    (doom-cli-command-string target))
-           (call! ',target args))))))
+           (call! target args))))))
 
 (defmacro defcli-stub! (commandspec &optional _argspec &rest body)
   "Define a stub CLI, which will throw an error if invoked.
