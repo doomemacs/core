@@ -1857,9 +1857,10 @@ ignored.
                            :plist (append plist '(:hide t)))
                           doom-cli--table))
                (dolist (partial commands)
-                 (let ((cli (gethash partial doom-cli--table)))
+                 (let* ((key (delq nil (cons type partial)))
+                        (cli (gethash key doom-cli--table)))
                    (when (or (null cli) (doom-cli-autoload cli))
-                     (puthash (delq nil (cons type partial))
+                     (puthash key
                               (make-doom-cli
                                :command partial
                                :type type
