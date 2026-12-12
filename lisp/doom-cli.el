@@ -1219,6 +1219,13 @@ read/use it (e.g. like a :help CLI)."
     (doom-cli-context-execute
      (doom-cli-context-parse args context))))
 
+(defun doom-cli--quote-args (args)
+  "Join ARGS (a list of strings) into a string, quoted for `doom-cli-shell'."
+  (let ((args (remq nil args)))
+    (if (eq doom-cli-shell 'pwsh)
+        (combine-and-quote-strings args)
+      (mapconcat #'shell-quote-argument args " "))))
+
 (defun doom-cli--restart (args context)
   "Restart the current CLI session.
 
@@ -1236,9 +1243,8 @@ Emacs' batch library lacks an implementation of the exec system call."
          (shext (if (eq doom-cli-shell 'pwsh) "ps1" "sh"))
          (context-file (format (doom-path temporary-file-directory "doom.%s.%s.context") pid step))
          (script-file  (format (doom-path temporary-file-directory "doom.%s.%s.%s") pid step shext))
-         (command (if (listp args) (combine-and-quote-strings (remq nil args)) args))
-         (persistent-files
-          (combine-and-quote-strings (delq nil (list script-file context-file))))
+         (command (if (listp args) (doom-cli--quote-args args) args))
+         (persistent-files (list script-file context-file))
          (persisted-env
           (cl-remove-if-not
            #'cdr (append
@@ -1279,7 +1285,7 @@ Emacs' batch library lacks an implementation of the exec system call."
                      "#!/bin/sh\n"
                    "#!/usr/bin/env sh\n")
                 "trap _doomcleanup EXIT\n"
-                "_doomcleanup() {\n  rm -f " ,persistent-files "\n}\n"
+                "_doomcleanup() {\n  rm -f " ,(doom-cli--quote-args persistent-files) "\n}\n"
                 "_doomrun() {\n  " ,command "\n}\n"
                 ,(cl-loop for (var . val) in persisted-env
                           if (<= (length val) 2048)  ; Prevent "Argument list too long" errors
@@ -1334,9 +1340,9 @@ Emacs' batch library lacks an implementation of the exec system call."
        (setq doom-cli-exit-code command)
        (kill-emacs command))
 
-      ;; Otherwise, run a command verbatim.
+      ;; Otherwise, run a command verbatim (but escape its arguments).
       ((pred (stringp))
-       (doom-cli--restart (format "%s %s" command (combine-and-quote-strings args))
+       (doom-cli--restart (format "%s %s" command (doom-cli--quote-args args))
                           context))
 
       ;; Same with buffers.
@@ -1425,7 +1431,7 @@ ARGS are options passed to less. If DOOMPAGER is set, ARGS are ignored."
               (format "%s <%s; rm -f%s %s"
                       (or pager
                           (format "less %s"
-                                  (combine-and-quote-strings
+                                  (doom-cli--quote-args
                                    (append (if doom-print-backend '("-r")) ; process ANSI codes
                                            (or (delq nil args) '("+g"))))))
                       (shell-quote-argument tmpfile)
