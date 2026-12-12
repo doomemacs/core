@@ -1348,6 +1348,10 @@ Emacs' batch library lacks an implementation of the exec system call."
        (setq doom-cli-exit-code command)
        (kill-emacs command))
 
+      ;; (exit!), (exit! nil), and (exit! t) simply exit.
+      ((or 'nil 't)
+       (doom-cli--exit 0 context))
+
       ;; Otherwise, run a command verbatim (but escape its arguments).
       ((pred (stringp))
        (doom-cli--restart (format "%s %s" command (doom-cli--quote-args args))
