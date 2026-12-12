@@ -1262,6 +1262,12 @@ Emacs' batch library lacks an implementation of the exec system call."
                                         (< (match-end 0) (length env)))
                                 collect (cons (match-string 1 env)
                                               (substring env (match-end 0)))))))))
+    ;; These live at predictable paths in what may be a shared directory, so
+    ;; don't write into something that's already there (if it can't be deleted,
+    ;; it isn't ours, and this should fail).
+    (dolist (file persistent-files)
+      (when (file-attributes file)
+        (delete-file file)))
     (with-file-modes #o600
       (doom-log "restart: writing context to %s" context-file)
       (doom-file-write
