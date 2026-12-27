@@ -429,42 +429,49 @@ are invoked *after* Emacs has initialized (to reduce false positives). Once
 HOOK-VAR is triggered, it is reset to nil.
 
 HOOK-VAR is a quoted hook.
-TRIGGER-HOOK is a list of quoted hooks and/or sharp-quoted functions."
-  (dolist (hook trigger-hooks)
-    (let ((fn (make-symbol (format "chain-%s-to-%s-h" hook-var hook)))
-          running?)
-      (fset
-       fn (lambda (&rest _)
-            ;; Only trigger this after Emacs has initialized.
-            (when (and (not running?)
-                       (not (doom-context-p 'startup))
-                       (or (daemonp)
-                           ;; In some cases, hooks may be lexically unset to
-                           ;; inhibit them during expensive batch operations on
-                           ;; buffers (such as when processing buffers
-                           ;; internally). In that case assume this hook was
-                           ;; invoked non-interactively.
-                           (and (boundp hook)
-                                (symbol-value hook))))
-              ;; The predicate or hooks could change the active buffer, breaking
-              ;; `after-find-file' (doomemacs/core#8884).
-              (save-current-buffer
-                (when (or (null predicate)
-                          (funcall predicate))
-                  (setq running? t)  ; prevent infinite recursion
-                  (doom-run-hooks hook-var)
-                  (set hook-var nil))))))
-      (when (daemonp)
-        ;; In a daemon session we don't need all these lazy loading shenanigans.
-        ;; Just load everything immediately.
-        (add-hook 'server-after-make-frame-hook fn 'append))
-      (if (eq hook 'find-file-hook)
-          ;; Advise `after-find-file' instead of using `find-file-hook' because
-          ;; the latter is triggered too late (after the file has opened and
-          ;; modes are all set up).
-          (advice-add 'after-find-file :before fn '((depth . -101)))
-        (add-hook hook fn -101))
-      fn)))
+TRIGGER-HOOKS is a list of quoted hooks."
+  (let (fns running?)
+    (dolist (hook trigger-hooks)
+      (let ((fn (make-symbol (format "chain-%s-to-%s-h" hook-var hook))))
+        (fset
+         fn (lambda (&rest _)
+              ;; Only trigger this after Emacs has initialized.
+              (when (and (not running?)
+                         (not (doom-context-p 'startup))
+                         (or (daemonp)
+                             ;; In some cases, hooks may be lexically unset to
+                             ;; inhibit them during expensive batch operations
+                             ;; on buffers (such as when processing buffers
+                             ;; internally). In that case assume this hook was
+                             ;; invoked non-interactively.
+                             (and (boundp hook)
+                                  (symbol-value hook))))
+                ;; The predicate or hooks could change the active buffer,
+                ;; breaking `after-find-file' (doomemacs/core#8884).
+                (save-current-buffer
+                  (when (or (null predicate)
+                            (funcall predicate))
+                    (setq running? t)  ; prevent infinite recursion
+                    ;; HOOK-VAR only fires once, so none of its triggers are
+                    ;; needed anymore.
+                    (pcase-dolist (`(,hook . ,fn) fns)
+                      (remove-hook 'server-after-make-frame-hook fn)
+                      (if (eq hook 'find-file-hook)
+                          (advice-remove 'after-find-file fn)
+                        (remove-hook hook fn)))
+                    (doom-run-hooks hook-var)
+                    (set hook-var nil))))))
+        (push (cons hook fn) fns)
+        (when (daemonp)
+          ;; In a daemon session we don't need all these lazy loading
+          ;; shenanigans. Just load everything immediately.
+          (add-hook 'server-after-make-frame-hook fn 'append))
+        (if (eq hook 'find-file-hook)
+            ;; Advise `after-find-file' instead of using `find-file-hook'
+            ;; because the latter is triggered too late (after the file has
+            ;; opened and modes are all set up).
+            (advice-add 'after-find-file :before fn '((depth . -101)))
+          (add-hook hook fn -101))))))
 
 
 ;;; ** Directory helpers
