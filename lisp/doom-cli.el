@@ -2468,7 +2468,7 @@ OPTIONS:
                                if (doom-cli-get cmd t)
                                return it)))
     (cond (commands?
-           (let ((cli (or cli (doom-cli-get (doom-cli-context-prefix context)))))
+           (let ((cli (or cli (doom-cli-get (list (doom-cli-context-prefix context))))))
              (print! "Commands under '%s':\n%s"
                      (doom-cli-command-string cli)
                      (indent (doom-cli-help--render-commands
