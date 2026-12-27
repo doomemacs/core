@@ -581,8 +581,14 @@ See `doom-profile-dir' for possible values for PROFILE."
 
 (cl-defmethod doom-copy ((val cons) &optional deep?)
   "Return a (optionally deep) copy of cons cell/list VAL."
-  (cons (doom-copy (car val) deep?)
-        (doom-copy (cdr val) deep?)))
+  (let* ((head (list nil))
+         (tail head))
+    ;; Iterate rather than recurse to evade `max-lisp-eval-depth'.
+    (dotimes (_ (safe-length val))
+      (let ((elt (pop val)))
+        (setq tail (setcdr tail (list (if deep? (doom-copy elt t) elt))))))
+    (setcdr tail (if (and deep? val) (doom-copy val t) val))  ; dotted lists
+    (cdr head)))
 
 (cl-defmethod doom-copy ((val hash-table) &optional deep?)
   "Return a (optionally deep) copy of hash table VAL."
