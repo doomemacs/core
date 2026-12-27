@@ -573,14 +573,11 @@ See `doom-profile-dir' for possible values for PROFILE."
 
 (cl-defmethod doom-copy ((val sequence) &optional deep?)
   "Return a (optionally deep) copy of sequence VAL."
-  (if (stringp val)
-      (if deep? val (purecopy val))
-    (if deep?
-        (when-let* ((newval (mapcar (doom-rpartial #'doom-copy t) val)))
-          (if (vectorp val)
-              (apply #'vector newval)
-            newval))
-      (copy-sequence val))))
+  (let ((newval (copy-sequence val)))
+    (when (and deep? (vectorp newval))
+      (dotimes (idx (length newval))
+        (aset newval idx (doom-copy (aref newval idx) t))))
+    newval))
 
 (cl-defmethod doom-copy ((val cons) &optional deep?)
   "Return a (optionally deep) copy of cons cell/list VAL."
