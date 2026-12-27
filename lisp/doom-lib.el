@@ -529,19 +529,13 @@ TRIGGER-HOOKS is a list of quoted hooks."
 See `doom-profile-dir' for possible values of PROFILE."
             (cdr var))))
 
-(defun doom-profile-dir (profile &rest segments)
+(defalias 'doom-profile-dir #'doom-profile-data-dir
   "Return a path from SEGMENTS after a PROFILE's root data directory.
 
 PROFILE can either be a profile key (cons cell), a `doom-profile' struct, or `t'
-(meaning the active profile). A `nil' profile will throw `doom-profile-error'."
-  (setq profile (doom--profile profile))
-  (doom--dir (file-name-concat
-              doom-data-dir
-              ;; DEPRECATED: Temporary backwards compatibility cludge.
-              (unless (and doom--noprofile
-                           (equal profile doom--profile-default))
-                (car profile)))
-             segments))
+(meaning the active profile). A `nil' profile will throw `doom-profile-error'.
+
+\(fn PROFILE &rest SEGMENTS)")
 
 (defun doom-profile-init-dir (profile &rest segments)
   "Return a path from SEGMENTS after a PROFILE's init files directory.
