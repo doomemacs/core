@@ -292,7 +292,7 @@ list is returned as-is."
 ;;; * pcase extensions
 
 (pcase-defmacro doom-struct (type &rest fields)
-  `(and (pred (cl-struct-p))
+  `(and (pred (cl-typep _ ',type))
         ;; TODO: Support `&rest', `&key', and `&optional' in FIELDS
         ,@(mapcar
            (lambda (field)
