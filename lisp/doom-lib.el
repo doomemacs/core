@@ -393,7 +393,7 @@ Can also load Doom's subfeatures, e.g. (doom-require \\='doom-lib \\='files)"
              (file-name-concat doom-core-dir
                                (string-remove-prefix "doom-" (symbol-name feature))
                                (symbol-name filename))
-           (symbol-name feature))
+           (or filename (symbol-name feature)))
          noerror))))
 
 (defvar doom--hook nil)
