@@ -672,25 +672,29 @@ The def* forms accepted are:
                          (cl-function (lambda ,@rest))))
                 ,body))
             (`(defadvice ,target ,first . ,rest)
-             (if (keywordp first)
-                 (let ((sym (gensym "fn")))
-                   `(let ((,sym ,(car rest)))
-                      (when ,sym
-                        (advice-add ,target ,first ,sym ,@(cdr rest)))
-                      (unwind-protect ,body
-                        (when ,sym
-                          (advice-remove ,target ,sym)))))
-               (when (< (length first) 3)
-                 (setq first
-                       (list (nth 0 first)
-                             (nth 1 first)
-                             (gensym "doom-letf-"))))
-               (let ((sym (intern (format "%s@%s" target (nth 2 first)))))
-                 `(progn
-                    (define-advice ,target ,first ,@rest)
-                    (unwind-protect ,body
-                      (advice-remove #',target #',sym)
-                      (fmakunbound ',sym))))))
+             (cond ((keywordp first)
+                    (let ((sym (gensym "fn")))
+                      `(let ((,sym ,(car rest)))
+                         (when ,sym
+                           (advice-add ,target ,first ,sym ,@(cdr rest)))
+                         (unwind-protect ,body
+                           (when ,sym
+                             (advice-remove ,target ,sym))))))
+                   ((nth 2 first)
+                    (let ((sym (intern (format "%s@%s" target (nth 2 first)))))
+                      `(progn
+                         (define-advice ,target ,first ,@rest)
+                         (unwind-protect ,body
+                           (advice-remove #',target #',sym)
+                           (fmakunbound ',sym)))))
+                   ((let ((sym (gensym "fn")))
+                      `(let ((,sym (make-symbol ,(format "%s@letf" target))))
+                         (fset ,sym (lambda ,(nth 1 first) ,@rest))
+                         (advice-add #',target ,(nth 0 first) ,sym
+                                     ,@(if (nth 3 first)
+                                           `('((depth . ,(nth 3 first))))))
+                         (unwind-protect ,body
+                           (advice-remove #',target ,sym)))))))
             (`((function ,fn) ,value)
              `(cl-letf (((symbol-function #',fn) ,value)) ,body))
             (_ `(let (,binding) ,body))))))
