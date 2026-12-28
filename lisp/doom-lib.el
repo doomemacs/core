@@ -1083,9 +1083,15 @@ things you want byte-compiled in them! Like function/macro definitions."
               `(with-eval-after-load ',package ,@body)))
     (let ((p (car package)))
       (cond ((memq p '(:or :any))
-             (macroexp-progn
-              (cl-loop for next in (cdr package)
-                       collect `(after! ,next ,@body))))
+             ;; BODY should only run once
+             (let ((fn (make-symbol "doom--after-any")))
+               ;; Not a `progn', which the byte-compiler would split into
+               ;; multiple top-level forms that can't share an uninterned FN.
+               `(prog1 nil
+                  ;; REVIEW: fmakunbound FN?
+                  (fset ',fn (lambda () (fset ',fn #'ignore) ,@body))
+                  ,@(cl-loop for next in (cdr package)
+                             collect `(after! ,next (,fn))))))
             ((memq p '(:and :all))
              (dolist (next (reverse (cdr package)) (car body))
                (setq body `((after! ,next ,@body)))))
