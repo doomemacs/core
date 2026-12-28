@@ -1238,6 +1238,10 @@ This macro accepts, in order:
                     ((prog1 `(lambda (&rest _) ,@(cons next rest))
                        (setq rest nil))))
               func-forms)))
+    ;; Reverse FUNC-FORMS to preserve hook order for prepended hooks.
+    (when (let ((depth (or depth append-p)))
+            (or (eq depth t) (and (numberp depth) (> depth 0))))
+      (setq func-forms (nreverse func-forms)))
     `(progn
        ,@defn-forms
        (dolist (hook ',(nreverse hook-forms))
