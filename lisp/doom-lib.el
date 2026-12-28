@@ -1178,13 +1178,15 @@ advised)."
     `(let ((sym ,hook-or-function))
        (defun ,fn (&rest _)
          ,(format "Transient hook for %S" (doom-unquote hook-or-function))
-         ,@forms
+         ;; Remove the hook first in case FORMS trigger it again or error out.
+         ;; HOOK-OR-FUNCTION is evaluated again (rather than closing over SYM)
+         ;; for callers without `lexical-binding'.
          (let ((sym ,hook-or-function))
            (cond ((functionp sym) (advice-remove sym #',fn))
                  ((symbolp sym)   (remove-hook sym #',fn))))
-         (unintern ',fn nil))
+         ,@forms)
        (cond ((functionp sym)
-              (advice-add ,hook-or-function ,(if append? :after :before) #',fn))
+              (advice-add sym ,(if append? :after :before) #',fn))
              ((symbolp sym)
               (put ',fn 'permanent-local-hook t)
               (add-hook sym #',fn ,append?))))))
