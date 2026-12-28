@@ -814,8 +814,13 @@ ARGLIST."
                  (when (and (= pos 1) (aref argv 1) (not (eq data (aref argv 1))))
                    (error "%% and %%1 are mutually exclusive"))
                  (aset argv pos data)))
-              ((and (not (eq (car-safe data) 'fn!))
-                    (or (consp data) (vectorp data)))
+              ((consp data)
+               (unless (eq (car data) 'fn!)
+                 (while (consp data)
+                   (push (pop data) stack))
+                 (when data  ; dotted lists
+                   (push data stack))))
+              ((vectorp data)
                (setq stack (append data stack))))))
     (nconc
      (cl-loop with seen for i downfrom 9 to 1
