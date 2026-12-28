@@ -731,7 +731,7 @@ echo-area, but not to *Messages*."
           `(quiet!! ,@forms)
         `(let ((inhibit-message t)
                (save-silently t))
-           (prog1 ,@forms (message ""))))))
+           (prog1 (progn ,@forms) (message ""))))))
 
 (defmacro versionp! (v1 comp v2 &rest comps)
   "Perform compound version checks.
