@@ -756,8 +756,8 @@ Can chain these comparisons by adding more (COMPn Vn) pairs afterwards.
                                      (and (not ,form) ,forms))))
           forms))))
 ;; PERF: Store in symbol plist for ultra-fast lookups at this scale.
-(setplist 'versionp! '(>  version-list-<
-                       >= version-list-<=
+(setplist 'versionp! '(>  version-list-<=
+                       >= version-list-<
                        <  version-list-<
                        <= version-list-<=
                        =  version-list-=
