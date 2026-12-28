@@ -674,9 +674,12 @@ The def* forms accepted are:
             (`(defadvice ,target ,first . ,rest)
              (if (keywordp first)
                  (let ((sym (gensym "fn")))
-                   `(when-let* ((,sym ,(car rest)))
-                      (advice-add ,target ,first ,sym ,@(cdr rest))
-                      (unwind-protect ,body (advice-remove ,target ,sym))))
+                   `(let ((,sym ,(car rest)))
+                      (when ,sym
+                        (advice-add ,target ,first ,sym ,@(cdr rest)))
+                      (unwind-protect ,body
+                        (when ,sym
+                          (advice-remove ,target ,sym)))))
                (when (< (length first) 3)
                  (setq first
                        (list (nth 0 first)
