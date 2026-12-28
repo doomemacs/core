@@ -725,13 +725,11 @@ This silences calls to `message', `load', `write-region' and anything that
 writes to `standard-output'. In interactive sessions this inhibits output to the
 echo-area, but not to *Messages*."
   (declare (indent 0))
-  `(if init-file-debug
-       (progn ,@forms)
-     ,(if noninteractive
-          `(quiet!! ,@forms)
-        `(let ((inhibit-message t)
-               (save-silently t))
-           (prog1 (progn ,@forms) (message ""))))))
+  `(if (or init-file-debug noninteractive)
+       (quiet!! ,@forms)
+     (let ((inhibit-message t)
+           (save-silently t))
+       (prog1 (progn ,@forms) (message "")))))
 
 (defmacro versionp! (v1 comp v2 &rest comps)
   "Perform compound version checks.
