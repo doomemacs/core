@@ -697,7 +697,9 @@ The def* forms accepted are:
                            (advice-remove #',target ,sym)))))))
             (`((function ,fn) ,value)
              `(cl-letf (((symbol-function #',fn) ,value)) ,body))
-            (_ `(let (,binding) ,body))))))
+            ((or (pred symbolp) `(,(pred symbolp) . ,_))
+             `(let (,binding) ,body))
+            (_ `(cl-letf (,binding) ,body))))))
 
 (defmacro quiet!! (&rest forms)
   "Run FORMS without generating any output (for real).
