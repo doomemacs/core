@@ -1024,7 +1024,9 @@ incompatibilities in the alist format.
                              (if f
                                  (signal 'doom-core-error
                                          `(config missing-version ,path))
-                               (setq v (doom-version))))
+                               ;; No version string, only an alist.
+                               (setq f v
+                                     v (doom-version))))
                            (cons
                             v (doom-config--normalize
                                type v (if (listp f) (eval `(backquote ,f) t)))))
