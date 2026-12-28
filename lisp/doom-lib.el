@@ -1244,7 +1244,8 @@ This macro accepts, in order:
       (setq func-forms (nreverse func-forms)))
     `(progn
        ,@defn-forms
-       (dolist (hook ',(nreverse hook-forms))
+       ;; HOOK-FORMS may be a literal in the caller's code; don't mutate it.
+       (dolist (hook ',(reverse hook-forms))
          (dolist (func (list ,@func-forms))
            ,(if remove-p
                 `(remove-hook hook func ,local-p)
