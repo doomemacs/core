@@ -1403,7 +1403,7 @@ CONTEXTS contains invalid contexts."
           (unless (memq context doom-context)
             (push context added)))
         (when added
-          (setq doom-context (nconc added doom-context))
+          (setq doom-context (append added doom-context))
           (doom-log 3 ":context: +%s %s" added doom-context)
           added)))))
 
