@@ -879,9 +879,7 @@ The last element of BRANCHES can be a COMMANd with no CONDITION. This acts as
 the fallback if all other conditions fail.
 
 Otherwise, Emacs will fall through the keybind and search the next keymap for a
-keybind (as if this keybind never existed).
-
-See `general-key-dispatch' for what other arguments it accepts in BRANCHES."
+keybind (as if this keybind never existed)."
   (declare (doc-string 1))
   (let ((docstring (if (stringp (car branches)) (pop branches) ""))
         fallback)
@@ -965,8 +963,7 @@ TYPE is a symbol representing one of Doom's dotfiles. It must be one of:
   `profile'  = .doomprofile
   `profiles' = .doomprofiles
 
-Throws `doom-core-error' if TYPE is not a valid type. See `doom-config--alist'
-for possible values of TYPE."
+Throws `doom-core-error' if TYPE is not a valid type."
   (or (plist-get '(project  ".doom"
                    module   ".doommodule"
                    modules  ".doommodules"
@@ -1040,7 +1037,7 @@ incompatibilities in the alist format.
 
 (defmacro add-load-path! (&rest dirs)
   "Add DIRS to `load-path', relative to the current file.
-The current file is the file from which `add-to-load-path!' is used."
+The current file is the file from which `add-load-path!' is used."
   `(let ((default-directory (dir!))
          file-name-handler-alist)
      (dolist (dir (list ,@dirs))
@@ -1127,13 +1124,13 @@ serve as a predicated alternative to `after!'."
            (add-hook 'after-load-functions #',fn)))))
 
 (defmacro defer-feature! (feature &rest fns)
-  "Pretend FEATURE hasn't been loaded yet, until FEATURE-hook or FNS run.
+  "Pretend FEATURE hasn't been loaded yet, until the function FEATURE or FNS run.
 
 Some packages (like `elisp-mode' and `lisp-mode') are loaded immediately at
 startup, which will prematurely trigger `after!' (and `with-eval-after-load')
 blocks. To get around this we make Emacs believe FEATURE hasn't been loaded yet,
-then wait until FEATURE-hook (or any of FNS, if FNS are provided) is triggered
-to reverse this and trigger `after!' blocks at a more reasonable time."
+then wait until the function FEATURE (or any of FNS, if FNS are provided) is
+called to reverse this and trigger `after!' blocks at a more reasonable time."
   (let ((advice-fn (intern (format "doom--defer-feature-%s-a" feature)))
         (fns (or fns (list feature))))
     `(progn
