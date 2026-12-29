@@ -892,7 +892,7 @@ See `general-key-dispatch' for what other arguments it accepts in BRANCHES."
                          unless (keywordp key)
                          collect (list key value))))
       `'(menu-item
-         ,(or docstring "") nil
+         ,docstring nil
          :filter (lambda (&optional _)
                    (let (it)
                      (cond ,@(mapcar (lambda (pred-def)
@@ -1118,11 +1118,10 @@ serve as a predicated alternative to `after!'."
        (progn ,@body)
      ,(let ((fn (intern (format "doom--delay-form-%s-h" (sxhash (cons condition body))))))
         `(progn
-           (fset ',fn (lambda (&rest args)
+           (fset ',fn (lambda (&rest _)
                         (when ,(or condition t)
                           (remove-hook 'after-load-functions #',fn)
                           (unintern ',fn nil)
-                          (ignore args)
                           ,@body)))
            (put ',fn 'permanent-local-hook t)
            (add-hook 'after-load-functions #',fn)))))
