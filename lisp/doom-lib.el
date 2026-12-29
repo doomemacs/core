@@ -1383,7 +1383,7 @@ See `doom-context' for possible values for CONTEXT."
 
 (defun doom-context-valid-p (context)
   "Return non-nil if CONTEXT (a symbol) is a valid `doom-context'."
-  (declare (pure t) (side-effect-free error-free))
+  (declare (side-effect-free error-free))
   (memq context (get 'doom-context 'valid)))
 
 (defun doom-context-push (contexts)
