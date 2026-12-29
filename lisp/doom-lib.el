@@ -594,7 +594,13 @@ See `doom-profile-dir' for possible values for PROFILE."
 
 (defmacro file! ()
   "Return the file of the file this macro was called."
-  (or (bound-and-true-p byte-compile-current-file)
+  (or (and (bound-and-true-p byte-compile-current-file)
+           ;; The byte-compiler binds `current-load-list' to (nil), which I
+           ;; exploit to ensure `byte-compile-current-file' is only used during
+           ;; byte-compilation.
+           (or (< emacs-major-version 28)
+               (not (stringp (car (last current-load-list)))))
+           byte-compile-current-file)
       load-file-name
       (buffer-file-name (buffer-base-buffer))  ; for `eval'
       ;; REVIEW: Use `macroexp-file-name' once 27 support is dropped.
