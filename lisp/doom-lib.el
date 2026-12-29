@@ -1366,7 +1366,7 @@ All valid contexts:
     run        -- running a CLI command")
 (put 'doom-context 'valid
      '(compile error startup emacs docs reload sandbox eval module external
-       config doctor init package test cli run))
+       config doctor init package source test cli run))
 (put 'doom-context 'risky-local-variable t)
 
 (defun doom-context-p (contexts)
