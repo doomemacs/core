@@ -341,21 +341,11 @@ at the values with which this function was called."
 
 (defun doom-lookup-key (keys &rest keymaps)
   "Like `lookup-key', but search active keymaps if KEYMAP is omitted."
-  (if keymaps
-      (cl-some (doom-rpartial #'lookup-key keys) keymaps)
-    (cl-loop for keymap
-             in (append (cl-loop for alist in emulation-mode-map-alists
-                                 append (mapcar #'cdr
-                                                (if (symbolp alist)
-                                                    (if (boundp alist) (symbol-value alist))
-                                                  alist)))
-                        (list (current-local-map))
-                        (mapcar #'cdr minor-mode-overriding-map-alist)
-                        (mapcar #'cdr minor-mode-map-alist)
-                        (list (current-global-map)))
-             if (keymapp keymap)
-             if (lookup-key keymap keys)
-             return it)))
+  (cl-loop for keymap in (or keymaps (current-active-maps))
+           for binding = (lookup-key keymap keys)
+           ;; `lookup-key' returns a number if KEYS is too long for KEYMAP.
+           if (and binding (not (numberp binding)))
+           return binding))
 
 (defun doom-load (path &optional noerror)
   "Load PATH and handle any Doom errors that arise from it.
