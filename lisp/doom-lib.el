@@ -1374,12 +1374,9 @@ All valid contexts:
 
 See `doom-context' for possible values for CONTEXT."
   (declare (side-effect-free t))
-  (catch 'result
-    (let (result)
-      (dolist (context (ensure-list contexts) result)
-        (if (memq context doom-context)
-            (push context result)
-          (throw 'result nil))))))
+  (when-let* ((contexts (ensure-list contexts)))
+    (cl-loop for context in contexts
+             always (memq context doom-context))))
 
 (defun doom-context-valid-p (context)
   "Return non-nil if CONTEXT (a symbol) is a valid `doom-context'."
@@ -1392,12 +1389,9 @@ See `doom-context' for possible values for CONTEXT."
 Return list of successfully added contexts. Throws a `doom-context-error' if
 CONTEXTS contains invalid contexts."
   (let ((contexts (ensure-list contexts)))
-    (if (cl-loop for context in contexts
-                 unless (doom-context-valid-p context)
-                 return t)
+    (if-let* ((invalid (cl-remove-if #'doom-context-valid-p contexts)))
         (signal 'doom-context-error
-                (list (cl-remove-if #'doom-context-valid-p contexts)
-                      "Unrecognized context(s)"))
+                (list invalid "Unrecognized context(s)"))
       (let (added)
         (dolist (context contexts)
           (unless (memq context doom-context)
