@@ -39,17 +39,13 @@ performance, it is best to run Doom out of ~/.config/emacs or ~/.emacs.d."
           ;; Evaluate piped-in text directly, if given.
           (eval (read input) t)
         (doom-emacs-repl context))
-    (let* ((emacs (or (getenv "EMACS")
-                      (doom-path invocation-directory invocation-name)))
-           (emacs-args (combine-and-quote-strings args)))
+    (let ((emacs (or (getenv "EMACS")
+                     (doom-path invocation-directory invocation-name))))
       (if (or (doom-profiles-bootloadable-p)
               (>= emacs-major-version 29))
           ;; If --init-directory is available to us (or $EMACSDIR lives in
           ;; ~/.emacs.d or ~/.config/emacs), life is simple:
-          (exit! (format "%s --init-directory %S %s"
-                         emacs
-                         doom-emacs-dir
-                         emacs-args))
+          (exit! emacs "--init-directory" doom-emacs-dir args)
         ;; Otherwise, some hackery is needed to emulate --init-directory...
         (let* ((tempdir  (doom-path (temporary-file-directory) "doom.run"))
                (tempemacsdir (doom-path tempdir ".emacs.d")))
@@ -77,7 +73,7 @@ performance, it is best to run Doom out of ~/.config/emacs or ~/.emacs.d."
                       (load early-init-file nil (not ,init-file-debug) 'nosuffix))
                    (current-buffer)))
           (setenv "HOME" tempdir)
-          (exit! (format "%s %s" emacs emacs-args)))))))
+          (exit! emacs args))))))
 
 
 ;;
