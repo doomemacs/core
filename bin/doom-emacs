@@ -39,8 +39,16 @@ performance, it is best to run Doom out of ~/.config/emacs or ~/.emacs.d."
           ;; Evaluate piped-in text directly, if given.
           (eval (read input) t)
         (doom-emacs-repl context))
-    (let ((emacs (or (getenv "EMACS")
-                     (doom-path invocation-directory invocation-name))))
+    (let ((emacs
+           ;; `exit!' runs its first argument verbatim, so the path to Emacs
+           ;; must be escaped. $EMACS is a shell command in bin/doom's shebang
+           ;; (so it's left alone), but a path in bin/doom.ps1.
+           (let ((bin (doom-path invocation-directory invocation-name)))
+             (if (eq doom-cli-shell 'pwsh)
+                 (format "& '%s'" (replace-regexp-in-string
+                                   "'" "''" (or (getenv "EMACS") bin) t t))
+               (or (getenv "EMACS")
+                   (shell-quote-argument bin))))))
       (if (or (doom-profiles-bootloadable-p)
               (>= emacs-major-version 29))
           ;; If --init-directory is available to us (or $EMACSDIR lives in
