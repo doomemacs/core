@@ -269,7 +269,7 @@ SEE ALSO:
           (not (equal (car file) "--strict-load"))
           (not init-file-debug) t))
   (dolist (form evals)
-    (eval (read (cdr form)) t)))
+    (eval (cdr form) t)))
 
 
 ;;
