@@ -23,7 +23,7 @@
 (package! nerd-icons :pin "760ea462e5edd431ec530e4d3a6abb7a4e05f95b")
 
 ;; doom-projects.el
-(package! project :pin "ffb38d7798d86c7fa6623db0f64b461abb6572c2")
+(package! project :pin "b93921c947471f9a383a2a03983d54534681c04b")
 
 ;; doom-keybinds.el
 (package! which-key
